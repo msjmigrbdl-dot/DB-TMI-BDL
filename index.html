@@ -1,22 +1,54 @@
-<!-- Tombol pada menu Project di index.html -->
-<button type="button" onclick="openInternalPage('#view-reminder-tagihan', 'Reminder Tagihan')">
-  Reminder Tagihan
-</button>
+<!-- 1. Menu Dropdown Project (letakkan di header/kartu utama yang tidak overflow:hidden) -->
+<div class="project-dropdown-wrapper">
+  <button type="button" class="btn-project-toggle" onclick="toggleProjectMenu(event)">
+    <span>Project</span>
+    <span>▾</span>
+  </button>
+  <div id="projectMenu" class="project-dropdown-menu">
+    <button type="button" onclick="openInternalPage('#view-reminder-tagihan', 'Reminder Tagihan')">
+      Reminder Tagihan
+    </button>
+    <button type="button" onclick="openInternalPage('#view-kopi-larisst', 'Kopi Larisst')">
+      Kopi Larisst
+    </button>
+    <button type="button" onclick="openInternalPage('#view-input-order-driver', 'Input Order Driver')">
+      Input Order Driver
+    </button>
+  </div>
+</div>
 
-<!-- Wadah tampilan internal di dalam index.html -->
+<!-- 2. Wadah Tampilan Internal untuk Semua Project -->
 <section id="internalProjectHost" style="display:none; margin-top:16px;">
   <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
     <strong id="activeProjectTitle">Reminder Tagihan</strong>
     <button type="button" onclick="openInternalPage('')">← Kembali ke Database Member</button>
   </div>
 
-  <!-- Letakkan blok HTML Reminder Tagihan (#authView & #appView) di dalam wadah ini -->
   <div id="view-reminder-tagihan" class="project-view" style="display:none;">
-    <!-- Konten Reminder Tagihan -->
+    <!-- Tempelkan isi HTML/CSS/JS ReminderTagihan.html di sini (tanpa <!DOCTYPE>, <html>, <body>) -->
+  </div>
+
+  <div id="view-kopi-larisst" class="project-view" style="display:none;">
+    <!-- Tempelkan isi HTML/CSS/JS KopiLarisst.html di sini (tanpa <!DOCTYPE>, <html>, <body>) -->
+  </div>
+
+  <div id="view-input-order-driver" class="project-view" style="display:none;">
+    <!-- Tempelkan isi HTML/CSS/JS InputOrderDriver.html di sini (tanpa <!DOCTYPE>, <html>, <body>) -->
   </div>
 </section>
 
 <script>
+  function toggleProjectMenu(event) {
+    if (event) event.stopPropagation();
+    const menu = document.getElementById('projectMenu');
+    if (menu) menu.classList.toggle('show');
+  }
+
+  document.addEventListener('click', () => {
+    const menu = document.getElementById('projectMenu');
+    if (menu) menu.classList.remove('show');
+  });
+
   function openInternalPage(viewId, titleText) {
     const host = document.getElementById('internalProjectHost');
     const titleEl = document.getElementById('activeProjectTitle');
@@ -37,27 +69,9 @@
     projectViews.forEach(v => { v.style.display = 'none'; });
 
     if (host) host.style.display = 'block';
-    if (titleEl) titleEl.textContent = titleText || 'Reminder Tagihan';
+    if (titleEl) titleEl.textContent = titleText || 'Project';
 
     const targetView = document.querySelector(viewId);
     if (targetView) targetView.style.display = 'block';
   }
 </script>
-<!-- Tombol pada menu Project -->
-<button type="button" onclick="openInternalPage('#view-kopi-larisst', 'Kopi Larisst')">
-  Kopi Larisst
-</button>
-
-<!-- Letakkan di dalam <section id="internalProjectHost"> berdampingan dengan #view-reminder-tagihan -->
-<div id="view-kopi-larisst" class="project-view" style="display:none;">
-  <!-- Konten Kopi Larisst -->
-</div>
-<!-- Tombol pada menu Project -->
-<button type="button" onclick="openInternalPage('#view-input-order-driver', 'Input Order Driver')">
-  Input Order Driver
-</button>
-
-<!-- Letakkan di dalam <section id="internalProjectHost"> berdampingan dengan view project lain -->
-<div id="view-input-order-driver" class="project-view" style="display:none;">
-  <!-- Konten Input Manual Order Driver IGR -->
-</div>
