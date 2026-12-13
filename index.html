@@ -2,279 +2,57 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>List Member TMI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>DB TMI BDL</title>
+
+  <!-- Konfigurasi PWA & Tema Biru Indogrosir -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0556A8">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <!-- Dukungan iOS / Safari -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DB TMI BDL">
+  <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="152x152" href="icon-152.png">
+
   <style>
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
     }
-
-    body {
-      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-      background-color: #f1f5f9;
-      color: #0f172a;
-      padding: 20px;
-    }
-
-    .container {
-      max-width: 1280px;
-      margin: 0 auto;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
+    html, body {
+      width: 100%;
+      height: 100%;
       overflow: hidden;
+      background-color: #0556A8;
     }
-
-    .header {
-      background: #0f172a;
-      color: #ffffff;
-      padding: 16px 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    .header h1 {
-      font-size: 1.15rem;
-      font-weight: 700;
-    }
-
-    .total-badge {
-      background: rgba(255, 255, 255, 0.14);
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      font-weight: 600;
-    }
-
-    .toolbar {
-      padding: 14px 20px;
-      border-bottom: 1px solid #e2e8f0;
-      background: #f8fafc;
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .toolbar input,
-    .toolbar select {
-      padding: 8px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      background: #ffffff;
-    }
-
-    .toolbar input {
-      min-width: 240px;
-      flex: 1;
-    }
-
-    .table-wrap {
+    .app-frame {
       width: 100%;
-      overflow-x: auto;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-
-    th, td {
-      padding: 11px 14px;
-      border-bottom: 1px solid #e2e8f0;
-      font-size: 0.88rem;
-      text-align: left;
-      white-space: nowrap;
-    }
-
-    th {
-      background: #f8fafc;
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      color: #475569;
-    }
-
-    tr:hover td {
-      background: #f8fafc;
-    }
-
-    .num {
-      text-align: right;
-    }
-
-    .center {
-      text-align: center;
-    }
-
-    .ring-pill {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 0.76rem;
-      font-weight: 700;
-      background: #e0f2fe;
-      color: #075985;
-    }
-
-    .status-row {
-      text-align: center;
-      padding: 32px 16px;
-      color: #64748b;
+      height: 100%;
+      border: none;
+      display: block;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <h1>Daftar Member TMI</h1>
-      <div class="total-badge">Total: <span id="totalCount">0</span></div>
-    </div>
-
-    <div class="toolbar">
-      <input type="text" id="searchInput" placeholder="Cari kode atau nama member..." oninput="filterMembers()">
-      <select id="ringFilter" onchange="filterMembers()">
-        <option value="">Semua Ring</option>
-        <option value="Ring 1">Ring 1</option>
-        <option value="Ring 2">Ring 2</option>
-        <option value="Ring 3">Ring 3</option>
-        <option value="Ring 4">Ring 4</option>
-        <option value="Ring 5">Ring 5</option>
-      </select>
-    </div>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Kode Member</th>
-            <th>Nama Member</th>
-            <th class="num">Biaya Layanan (%)</th>
-            <th class="num">Jarak (km)</th>
-            <th class="center">Klasifikasi Ring</th>
-            <th class="center">TOP Credit (hari)</th>
-            <th class="num">Credit Limit</th>
-          </tr>
-        </thead>
-        <tbody id="memberBody">
-          <tr><td colspan="7" class="status-row">Memuat data member...</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
+  <iframe
+    class="app-frame"
+    src="https://script.google.com/macros/s/AKfycbzNH_qHe0bsBAPZ-UPXb9sWylElMS3tjm_B-rdoWVmOVWb6U-EmiKk0o9IihYfgMn-MVA/exec"
+    allow="geolocation; camera; microphone; clipboard-read; clipboard-write"
+    allowfullscreen>
+  </iframe>
 
   <script>
-    const GAS_EXEC_URL = 'https://script.google.com/macros/s/AKfycbzNH_qHe0bsBAPZ-UPXb9sWylElMS3tjm_B-rdoWVmOVWb6U-EmiKk0o9IihYfgMn-MVA/exec';
-    let members = [];
-
-    function classifyRing(jarak) {
-      const d = Number(jarak) || 0;
-      if (d >= 25) return 'Ring 5';
-      if (d > 15) return 'Ring 4';
-      if (d > 10) return 'Ring 3';
-      if (d > 5) return 'Ring 2';
-      return 'Ring 1';
-    }
-
-    function formatRupiah(val) {
-      return 'Rp ' + (Number(val) || 0).toLocaleString('id-ID');
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"');
-    }
-
-    function normalizeRow(item) {
-      const jarak = Number(item.jarak ?? item['Jarak (km)'] ?? 0) || 0;
-      return {
-        kodeMember: String(item.kodeMember ?? item['Kode Member'] ?? item['Kode'] ?? '').trim(),
-        namaMember: String(item.namaMember ?? item['Nama Member'] ?? item['Nama'] ?? '').trim(),
-        biayaLayanan: Number(item.biayaLayanan ?? item['Biaya Layanan (%)'] ?? item['Persen Fee'] ?? 0) || 0,
-        jarak,
-        ring: String(item.ring ?? item['Klasifikasi Ring'] ?? '').trim() || classifyRing(jarak),
-        topCredit: Number(item.topCredit ?? item['TOP Credit (hari)'] ?? item['TOP Credit'] ?? 0) || 0,
-        creditLimit: Number(item.creditLimit ?? item['Credit Limit'] ?? 0) || 0
-      };
-    }
-
-    function setRows(rawData) {
-      const list = Array.isArray(rawData) ? rawData : [];
-      members = list.map(normalizeRow);
-      filterMembers();
-    }
-
-    function showStatus(msg) {
-      document.getElementById('memberBody').innerHTML =
-        `<tr><td colspan="7" class="status-row">${escapeHtml(msg)}</td></tr>`;
-      document.getElementById('totalCount').innerText = '0';
-    }
-
-    function renderTable(list) {
-      const tbody = document.getElementById('memberBody');
-      document.getElementById('totalCount').innerText = list.length;
-
-      if (!list.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="status-row">Tidak ada data member.</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = list.map(m => `
-        <tr>
-          <td>${escapeHtml(m.kodeMember)}</td>
-          <td>${escapeHtml(m.namaMember)}</td>
-          <td class="num">${m.biayaLayanan}%</td>
-          <td class="num">${m.jarak} km</td>
-          <td class="center"><span class="ring-pill">${escapeHtml(m.ring)}</span></td>
-          <td class="center">${m.topCredit} hari</td>
-          <td class="num">${formatRupiah(m.creditLimit)}</td>
-        </tr>
-      `).join('');
-    }
-
-    function filterMembers() {
-      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
-      const ring = document.getElementById('ringFilter').value;
-
-      const filtered = members.filter(m => {
-        const matchText =
-          !q ||
-          m.kodeMember.toLowerCase().includes(q) ||
-          m.namaMember.toLowerCase().includes(q);
-        const matchRing = !ring || m.ring === ring;
-        return matchText && matchRing;
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function (err) {
+          console.error('ServiceWorker gagal terdaftar:', err);
+        });
       });
-
-      renderTable(filtered);
     }
-
-    function loadMembers() {
-      if (typeof google !== 'undefined' && google.script && google.script.run) {
-        google.script.run
-          .withSuccessHandler(setRows)
-          .withFailureHandler(err => showStatus('Gagal memuat data: ' + err.message))
-          .getMembers();
-        return;
-      }
-
-      const sep = GAS_EXEC_URL.indexOf('?') === -1 ? '?' : '&';
-      fetch(GAS_EXEC_URL + sep + 'action=list')
-        .then(res => res.json())
-        .then(json => {
-          const rows = Array.isArray(json) ? json : (json.data || []);
-          setRows(rows);
-        })
-        .catch(err => showStatus('Gagal mengambil data dari Web App: ' + err.message));
-    }
-
-    document.addEventListener('DOMContentLoaded', loadMembers);
   </script>
 </body>
 </html>
