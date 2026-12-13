@@ -2,274 +2,57 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Aplikasi TMI - Database & Project</title>
-  <style>
-    :root {
-      --bg-page: #f1f5f9;
-      --bg-surface: #ffffff;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --border: #e2e8f0;
-      --radius: 12px;
-    }
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>DB TMI BDL</title>
 
+  <!-- Konfigurasi PWA & Tema Biru Indogrosir -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0556A8">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <!-- Dukungan iOS / Safari -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DB TMI BDL">
+  <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="152x152" href="icon-152.png">
+
+  <style>
     * {
       box-sizing: border-box;
-    }
-
-    body {
       margin: 0;
-      padding: 16px;
-      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
-      background: var(--bg-page);
-      color: var(--text-main);
+      padding: 0;
     }
-
-    .app-shell {
-      max-width: 1440px;
-      margin: 0 auto;
-    }
-
-    /* Menu Dropdown Project (hindari overflow:hidden pada pembungkus) */
-    .project-dropdown-wrapper {
-      position: relative;
-      display: inline-block;
-      min-width: 180px;
-    }
-
-    .btn-project-toggle {
+    html, body {
       width: 100%;
-      padding: 10px 14px;
-      background: #1e3a8a;
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      cursor: pointer;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0556A8;
     }
-
-    .project-dropdown-menu {
-      display: none;
-      position: absolute;
-      top: calc(100% + 6px);
-      left: 0;
-      min-width: 220px;
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 6px;
-      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
-      z-index: 900;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .project-dropdown-menu.show {
-      display: flex;
-    }
-
-    .project-dropdown-menu button {
+    .app-frame {
       width: 100%;
-      text-align: left;
-      padding: 10px 12px;
-      background: transparent;
-      color: var(--text-main);
+      height: 100%;
       border: none;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .project-dropdown-menu button:hover {
-      background: #eff6ff;
-      color: var(--primary);
-    }
-
-    /* Wadah Internal Project */
-    #internalProjectHost {
-      display: none;
-      margin-top: 16px;
-    }
-
-    .internal-topbar {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px 16px;
-      margin-bottom: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .btn-back-internal {
-      background: #eff6ff;
-      color: #1e40af;
-      border: 1px solid #bfdbfe;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    /* Scope gaya masing-masing modul agar tidak saling menimpa */
-    .project-view {
-      display: none;
-    }
-
-    .project-view .table-wrapper,
-    .project-view .table-container {
-      width: 100%;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    @media (max-width: 768px) {
-      body {
-        padding: 10px;
-      }
-
-      .project-dropdown-wrapper {
-        width: 100%;
-      }
-
-      .project-dropdown-menu {
-        width: 100%;
-      }
+      display: block;
     }
   </style>
 </head>
 <body>
-<div class="app-shell">
-  <!-- Bagian Header / Navigasi Utama -->
-  <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
-    <div class="project-dropdown-wrapper">
-      <button type="button" class="btn-project-toggle" onclick="toggleProjectMenu(event)">
-        <span>Project</span>
-        <span>▾</span>
-      </button>
-      <div id="projectMenu" class="project-dropdown-menu">
-        <button type="button" onclick="openInternalPage('#view-reminder-tagihan', 'Reminder Tagihan')">
-          Reminder Tagihan
-        </button>
-        <button type="button" onclick="openInternalPage('#view-kopi-larisst', 'Kopi Larisst')">
-          Kopi Larisst
-        </button>
-        <button type="button" onclick="openInternalPage('#view-input-order-driver', 'Input Order Driver')">
-          Input Order Driver
-        </button>
-      </div>
-    </div>
-  </div>
+  <iframe
+    class="app-frame"
+    src="https://script.google.com/macros/s/AKfycbzNH_qHe0bsBAPZ-UPXb9sWylElMS3tjm_B-rdoWVmOVWb6U-EmiKk0o9IihYfgMn-MVA/exec"
+    allow="geolocation; camera; microphone; clipboard-read; clipboard-write"
+    allowfullscreen>
+  </iframe>
 
-  <!-- Beranda / Database Member (beri atribut data-home-view pada blok utama beranda) -->
-  <div data-home-view>
-    <!-- Tempelkan konten utama Database Profil Member TMI di sini -->
-  </div>
-
-  <!-- Wadah Tampilan Internal untuk Semua Project -->
-  <section id="internalProjectHost">
-    <div class="internal-topbar">
-      <strong id="activeProjectTitle">Reminder Tagihan</strong>
-      <button type="button" class="btn-back-internal" onclick="openInternalPage('')">
-        ← Kembali ke Database Member
-      </button>
-    </div>
-
-    <!-- 1. VIEW REMINDER TAGIHAN -->
-    <div id="view-reminder-tagihan" class="project-view">
-      <!-- Letakkan elemen HTML & CSS Reminder Tagihan di sini (tanpa <!DOCTYPE>, <html>, <body>) -->
-    </div>
-
-    <!-- 2. VIEW KOPI LARISST -->
-    <div id="view-kopi-larisst" class="project-view">
-      <!-- Letakkan elemen HTML & CSS Kopi Larisst di sini (tanpa <!DOCTYPE>, <html>, <body>) -->
-    </div>
-
-    <!-- 3. VIEW INPUT ORDER DRIVER -->
-    <div id="view-input-order-driver" class="project-view">
-      <!-- Letakkan elemen HTML & CSS Input Manual Order Driver IGR di sini (tanpa <!DOCTYPE>, <html>, <body>) -->
-    </div>
-  </section>
-</div>
-
-<script>
-  const APP_HAS_GAS_BACKEND = !!(
-    typeof google !== 'undefined' &&
-    google.script &&
-    google.script.run
-  );
-
-  function callGasServer(methodName, args, onSuccess, onFailure) {
-    if (!APP_HAS_GAS_BACKEND || typeof google.script.run[methodName] !== 'function') {
-      const msg = 'Layanan Google Apps Script tidak tersedia di lingkungan hosting statis ini.';
-      if (typeof onFailure === 'function') {
-        onFailure(new Error(msg));
-      } else {
-        console.warn('[GAS-FALLBACK]', methodName, msg);
-      }
-      return;
-    }
-
-    const runner = google.script.run
-      .withSuccessHandler(function(res) {
-        if (typeof onSuccess === 'function') onSuccess(res);
-      })
-      .withFailureHandler(function(err) {
-        if (typeof onFailure === 'function') onFailure(err);
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function (err) {
+          console.error('ServiceWorker gagal terdaftar:', err);
+        });
       });
-
-    runner[methodName].apply(runner, args || []);
-  }
-
-  function toggleProjectMenu(event) {
-    if (event) event.stopPropagation();
-    const menu = document.getElementById('projectMenu');
-    if (menu) menu.classList.toggle('show');
-  }
-
-  document.addEventListener('click', function() {
-    const menu = document.getElementById('projectMenu');
-    if (menu) menu.classList.remove('show');
-  });
-
-  function openInternalPage(viewId, titleText) {
-    const host = document.getElementById('internalProjectHost');
-    const titleEl = document.getElementById('activeProjectTitle');
-    const homeSections = document.querySelectorAll('[data-home-view]');
-    const projectViews = document.querySelectorAll('.project-view');
-    const menu = document.getElementById('projectMenu');
-
-    if (menu) menu.classList.remove('show');
-
-    if (!viewId) {
-      if (host) host.style.display = 'none';
-      projectViews.forEach(function(v) { v.style.display = 'none'; });
-      homeSections.forEach(function(el) { el.style.display = ''; });
-      return;
     }
-
-    homeSections.forEach(function(el) { el.style.display = 'none'; });
-    projectViews.forEach(function(v) { v.style.display = 'none'; });
-
-    if (host) host.style.display = 'block';
-    if (titleEl) titleEl.textContent = titleText || 'Project';
-
-    const targetView = document.querySelector(viewId);
-    if (targetView) targetView.style.display = 'block';
-  }
-</script>
+  </script>
 </body>
 </html>
