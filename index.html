@@ -1,728 +1,280 @@
-<script>
-  const TEMPLATE_APP_URL = '<?= appUrl ?>';
-  const STANDALONE_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzNH_qHe0bsBAPZ-UPXb9sWylElMS3tjm_B-rdoWVmOVWb6U-EmiKk0o9IihYfgMn-MVA/exec';
-
-  const RESOLVED_BASE_URL =
-    TEMPLATE_APP_URL && TEMPLATE_APP_URL.indexOf('<?=') !== 0
-      ? TEMPLATE_APP_URL
-      : STANDALONE_WEB_APP_URL;
-
-  function buildPageUrl(baseUrl, pageName) {
-    if (!baseUrl) return '';
-    const sep = baseUrl.indexOf('?') === -1 ? '?' : '&';
-    return baseUrl + sep + 'page=' + encodeURIComponent(pageName);
-  }
-
-  const KOPI_LARISST_URL = buildPageUrl(RESOLVED_BASE_URL, 'kopi');
-  const REMINDER_TAGIHAN_TMI_URL = buildPageUrl(RESOLVED_BASE_URL, 'reminder');
-  const INPUT_ORDER_DRIVER_URL = buildPageUrl(RESOLVED_BASE_URL, 'orderdriver');
-  // Isi URL Evaluasi Sales di bawah ini jika sudah memiliki deployment terpisah
-  const EVALUASI_IGR_TO_TMI_URL = '';
-  const EVALUASI_TMI_TO_CUSTOMER_URL = '';
-
-  const TMI_LOGO_BASE_URL = 'https://tmi.indogrosir.co.id/';
-  const TMI_LOGO_ENDPOINT = 'images/icon/logo_tmi_x1.png';
-  const INDOGROSIR_LOGO_BASE_URL = 'https://www.indogrosir.co.id/';
-  const INDOGROSIR_LOGO_ENDPOINT = 'images/logo/logo_2feb2026.png';
-
-  const ADDITIONAL_PROJECTS = {
-    kopiLarisst: { name: 'Kopi Larisst', url: KOPI_LARISST_URL },
-    reminderTagihanTmi: { name: 'Reminder Tagihan TMI', url: REMINDER_TAGIHAN_TMI_URL },
-    inputOrderDriverIgr: { name: 'Input Manual Order Driver IGR', url: INPUT_ORDER_DRIVER_URL },
-    evaluasiSalesIgrToTmi: { name: 'Evaluasi Sales IGR to TMI', url: EVALUASI_IGR_TO_TMI_URL },
-    evaluasiSalesTmiToCustomer: { name: 'Evaluasi Sales TMI to Customer', url: EVALUASI_TMI_TO_CUSTOMER_URL }
-  };
-
-  let allMembers = [];
-  let filteredMembers = [];
-  let currentPage = 1;
-  let pageSize = 10;
-
-  function hasGasBridge() {
-    return typeof google !== 'undefined' && google && google.script && google.script.run;
-  }
-
-  function classifyRing(jarak) {
-    const d = Number(jarak) || 0;
-    if (d >= 25) return 'Ring 5';
-    if (d > 15) return 'Ring 4';
-    if (d > 10) return 'Ring 3';
-    if (d > 5) return 'Ring 2';
-    return 'Ring 1';
-  }
-
-  function normalizeMemberItem(item, idx = 0) {
-    const jarak = Number(item.jarak ?? item['Jarak (km)'] ?? 0) || 0;
-    const kodeMember = String(item.kodeMember ?? item['Kode Member'] ?? item['Kode'] ?? '').trim();
-    const namaMember = String(item.namaMember ?? item['Nama Member'] ?? item['Nama'] ?? '').trim();
-    const biayaLayanan = Number(item.biayaLayanan ?? item['Biaya Layanan (%)'] ?? item['Persen Fee'] ?? 0) || 0;
-    const topCredit = Number(item.topCredit ?? item['TOP Credit (hari)'] ?? item['TOP Credit'] ?? 8) || 0;
-    const creditLimit = Number(item.creditLimit ?? item['Credit Limit'] ?? 0) || 0;
-    const ring = String(item.ring ?? item['Klasifikasi Ring'] ?? '').trim() || classifyRing(jarak);
-    const rowIndex = Number(item.rowIndex ?? (idx + 2));
-
-    return {
-      rowIndex,
-      kodeMember,
-      namaMember,
-      biayaLayanan,
-      jarak,
-      ring,
-      topCredit,
-      creditLimit
-    };
-  }
-
-  document.addEventListener('DOMContentLoaded', () => {
-    initBrandLogo();
-    loadMembers();
-    initDropzone();
-    initProjectSubmenu();
-  });
-
-  function initBrandLogo() {
-    const logoEl = document.getElementById('brandLogo');
-    if (!logoEl) return;
-
-    const primaryUrl = TMI_LOGO_BASE_URL + TMI_LOGO_ENDPOINT;
-    const fallbackUrl = INDOGROSIR_LOGO_BASE_URL + INDOGROSIR_LOGO_ENDPOINT;
-
-    logoEl.onerror = function() {
-      if (logoEl.dataset.fallbackApplied) {
-        if (logoEl.parentElement) {
-          logoEl.parentElement.style.display = 'none';
-        }
-        return;
-      }
-      logoEl.dataset.fallbackApplied = 'true';
-      logoEl.src = fallbackUrl;
-    };
-
-    logoEl.src = primaryUrl;
-  }
-
-  function initProjectSubmenu() {
-    document.addEventListener('click', e => {
-      const wrapper = document.getElementById('projectSubmenuWrapper');
-      if (wrapper && !wrapper.contains(e.target)) {
-        closeProjectSubmenu();
-      }
-      const dataMenuWrapper = document.getElementById('dataMenuWrapper');
-      if (dataMenuWrapper && !dataMenuWrapper.contains(e.target)) {
-        closeDataMenu();
-      }
-    });
-  }
-
-  function toggleDataMenu(e) {
-    e.stopPropagation();
-    closeProjectSubmenu();
-    const dropdown = document.getElementById('dataMenuDropdown');
-    const btn = document.getElementById('btnDataMenu');
-    const isOpen = dropdown.classList.toggle('open');
-    btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-  }
-
-  function closeDataMenu() {
-    const dropdown = document.getElementById('dataMenuDropdown');
-    const btn = document.getElementById('btnDataMenu');
-    if (dropdown) dropdown.classList.remove('open');
-    if (btn) btn.setAttribute('aria-expanded', 'false');
-  }
-
-  function toggleProjectSubmenu(e) {
-    e.stopPropagation();
-    closeDataMenu();
-    const dropdown = document.getElementById('projectSubmenuDropdown');
-    const btn = document.getElementById('btnProjectSubmenu');
-    const isOpen = dropdown.classList.toggle('open');
-    btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-    if (!isOpen) {
-      closeNestedSubmenus();
-    }
-  }
-
-  function toggleNestedSubmenu(e, submenuId, btnId) {
-    e.stopPropagation();
-    const submenu = document.getElementById(submenuId);
-    const btn = document.getElementById(btnId);
-    if (!submenu || !btn) return;
-    const isOpen = submenu.classList.toggle('open');
-    btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-  }
-
-  function closeNestedSubmenus() {
-    document.querySelectorAll('.submenu-children').forEach(el => el.classList.remove('open'));
-    document.querySelectorAll('.submenu-parent-item').forEach(btn => btn.setAttribute('aria-expanded', 'false'));
-  }
-
-  function closeProjectSubmenu() {
-    const dropdown = document.getElementById('projectSubmenuDropdown');
-    const btn = document.getElementById('btnProjectSubmenu');
-    if (dropdown) dropdown.classList.remove('open');
-    if (btn) btn.setAttribute('aria-expanded', 'false');
-    closeNestedSubmenus();
-  }
-
-  function openAdditionalProject(projectKey) {
-    closeProjectSubmenu();
-    const project = ADDITIONAL_PROJECTS[projectKey];
-    if (!project) return;
-
-    if (!project.url) {
-      alert('URL untuk "' + project.name + '" belum diatur.');
-      return;
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>List Member TMI</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
     }
 
-    window.open(project.url, '_blank', 'noopener,noreferrer');
-  }
-
-  function initDropzone() {
-    const dropzone = document.getElementById('excelDropzone');
-    dropzone.addEventListener('dragover', e => {
-      e.preventDefault();
-      dropzone.classList.add('dragover');
-    });
-    dropzone.addEventListener('dragleave', () => {
-      dropzone.classList.remove('dragover');
-    });
-    dropzone.addEventListener('drop', e => {
-      e.preventDefault();
-      dropzone.classList.remove('dragover');
-      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-        processExcelFile(e.dataTransfer.files[0]);
-      }
-    });
-  }
-
-  function handleFileSelect(e) {
-    if (e.target.files && e.target.files.length > 0) {
-      processExcelFile(e.target.files[0]);
-      e.target.value = '';
-    }
-  }
-
-  function downloadTemplateCsv() {
-    const headers = [
-      'Outlet',
-      'Sub Outl',
-      'Kode Member',
-      'Nama Member',
-      'Jenis',
-      'Persen Fee',
-      'Jarak (km)',
-      'PKP',
-      'TOP Credit (hari)',
-      'Credit Limit',
-      'Keterangan'
-    ];
-    const sampleRow = [
-      '7',
-      '7',
-      'CONTOH01',
-      'TMI BDL - CONTOH TOKO',
-      'T',
-      '1.5',
-      '10',
-      'T',
-      '8',
-      '5000000',
-      'Contoh data (hapus baris ini sebelum import)'
-    ];
-    const csvContent = '\uFEFF' + headers.join(',') + '\n' + sampleRow.join(',') + '\n';
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'template_import_member_tmi.csv';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }
-
-  function csvCell(val) {
-    const str = String(val === null || val === undefined ? '' : val);
-    if (/[",\n\r]/.test(str)) {
-      return '"' + str.replace(/"/g, '""') + '"';
-    }
-    return str;
-  }
-
-  function exportMembersCsv(onlyFiltered) {
-    closeDataMenu();
-    const source = onlyFiltered ? filteredMembers : allMembers;
-    if (!source || source.length === 0) {
-      alert('Tidak ada data member untuk diekspor.');
-      return;
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      padding: 20px;
     }
 
-    const headers = [
-      'Kode Member',
-      'Nama Member',
-      'Biaya Layanan (%)',
-      'Jarak (km)',
-      'Klasifikasi Ring',
-      'TOP Credit (hari)',
-      'Credit Limit'
-    ];
-    const lines = [headers.map(csvCell).join(',')];
-    source.forEach(m => {
-      lines.push([
-        m.kodeMember,
-        m.namaMember,
-        Number(m.biayaLayanan) || 0,
-        Number(m.jarak) || 0,
-        m.ring || classifyRing(m.jarak),
-        Number(m.topCredit) || 0,
-        Number(m.creditLimit) || 0
-      ].map(csvCell).join(','));
-    });
-
-    const csvContent = '\uFEFF' + lines.join('\n') + '\n';
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    const dateStamp = new Date().toISOString().slice(0, 10);
-    link.href = url;
-    link.download = (onlyFiltered ? 'member_tmi_terfilter_' : 'member_tmi_semua_') + dateStamp + '.csv';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }
-
-  function escapeXml(str) {
-    return String(str === null || str === undefined ? '' : str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&apos;');
-  }
-
-  function exportMembersExcel(onlyFiltered) {
-    closeDataMenu();
-    const source = onlyFiltered ? filteredMembers : allMembers;
-    if (!source || source.length === 0) {
-      alert('Tidak ada data member untuk diekspor.');
-      return;
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      overflow: hidden;
     }
 
-    const rows = [
-      ['Kode Member', 'Nama Member', 'Biaya Layanan (%)', 'Jarak (km)', 'Klasifikasi Ring', 'TOP Credit (hari)', 'Credit Limit']
-    ];
-    source.forEach(m => {
-      rows.push([
-        m.kodeMember || '',
-        m.namaMember || '',
-        Number(m.biayaLayanan) || 0,
-        Number(m.jarak) || 0,
-        m.ring || classifyRing(m.jarak),
-        Number(m.topCredit) || 0,
-        Number(m.creditLimit) || 0
-      ]);
-    });
-
-    const rowsXml = rows.map((row, rIdx) => {
-      const styleAttr = rIdx === 0 ? ' ss:StyleID="Header"' : '';
-      const cellsXml = row.map(cell => {
-        const isNum = typeof cell === 'number' && isFinite(cell);
-        const type = isNum ? 'Number' : 'String';
-        const val = isNum ? cell : escapeXml(cell);
-        return '<Cell' + styleAttr + '><Data ss:Type="' + type + '">' + val + '</Data></Cell>';
-      }).join('');
-      return '<Row>' + cellsXml + '</Row>';
-    }).join('');
-
-    const xml =
-      '<' + '?xml version="1.0" encoding="UTF-8"?>\n' +
-      '<' + '?mso-application progid="Excel.Sheet"?>\n' +
-      '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" ' +
-      'xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">\n' +
-      '<Styles>' +
-      '<Style ss:ID="Header"><Font ss:Bold="1"/><Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/></Style>' +
-      '</Styles>\n' +
-      '<Worksheet ss:Name="Member TMI"><Table>' + rowsXml + '</Table></Worksheet>\n' +
-      '</Workbook>';
-
-    const blob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    const dateStamp = new Date().toISOString().slice(0, 10);
-    link.href = url;
-    link.download = 'member_tmi_' + dateStamp + '.xls';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }
-
-  function triggerImportFromMenu() {
-    closeDataMenu();
-    document.getElementById('excelFileInput').click();
-  }
-
-  function refreshMembersFromMenu() {
-    closeDataMenu();
-    loadMembers();
-  }
-
-  function showImportStatus(message, isError) {
-    const el = document.getElementById('importStatus');
-    el.className = 'import-status ' + (isError ? 'error' : 'success');
-    el.innerText = message;
-  }
-
-  function importRowsToState(rows) {
-    let added = 0;
-    let updated = 0;
-    let skipped = 0;
-    const nextList = [...allMembers];
-
-    rows.forEach((rawRow, idx) => {
-      const item = normalizeMemberItem(rawRow, idx);
-      if (!item.kodeMember && !item.namaMember) {
-        skipped++;
-        return;
-      }
-      const foundIdx = nextList.findIndex(
-        m => String(m.kodeMember || '').toLowerCase() === item.kodeMember.toLowerCase()
-      );
-      if (foundIdx >= 0) {
-        nextList[foundIdx] = { ...nextList[foundIdx], ...item, rowIndex: nextList[foundIdx].rowIndex };
-        updated++;
-      } else {
-        nextList.push(item);
-        added++;
-      }
-    });
-
-    allMembers = nextList.map((m, i) => ({ ...m, rowIndex: i + 2 }));
-    applyFilters();
-    return { added, updated, skipped };
-  }
-
-  function processExcelFile(file) {
-    const allowed = ['.xlsx', '.xls', '.csv'];
-    const lowerName = file.name.toLowerCase();
-    if (!allowed.some(ext => lowerName.endsWith(ext))) {
-      showImportStatus('Format file tidak didukung. Gunakan file .xlsx, .xls, atau .csv.', true);
-      return;
+    .header {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
     }
 
-    const dropzone = document.getElementById('excelDropzone');
-    const titleEl = document.getElementById('dropzoneTitle');
-    dropzone.classList.add('importing');
-    titleEl.innerText = 'Memproses file "' + file.name + '"...';
+    .header h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
 
-    const finishSuccess = res => {
-      dropzone.classList.remove('importing');
-      titleEl.innerText = 'Seret & Lepas File Excel (.xlsx, .xls, .csv) ke Sini';
-      showImportStatus(
-        'Import selesai: ' + res.added + ' member ditambahkan, ' + res.updated + ' member diperbarui' +
-        (res.skipped > 0 ? ', ' + res.skipped + ' baris dilewati.' : '.'),
-        false
-      );
-    };
+    .total-badge {
+      background: rgba(255, 255, 255, 0.14);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
 
-    const finishError = errMsg => {
-      dropzone.classList.remove('importing');
-      titleEl.innerText = 'Seret & Lepas File Excel (.xlsx, .xls, .csv) ke Sini';
-      showImportStatus('Gagal mengimpor file: ' + errMsg, true);
-    };
+    .toolbar {
+      padding: 14px 20px;
+      border-bottom: 1px solid #e2e8f0;
+      background: #f8fafc;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
 
-    if (hasGasBridge()) {
-      const reader = new FileReader();
-      reader.onload = evt => {
-        const base64Data = String(evt.target.result || '').split(',')[1] || '';
-        google.script.run
-          .withSuccessHandler(res => {
-            finishSuccess(res);
-            loadMembers();
-          })
-          .withFailureHandler(err => finishError(err.message))
-          .importMembersFromExcel({
-            base64Data,
-            fileName: file.name,
-            mimeType: file.type
-          });
+    .toolbar input,
+    .toolbar select {
+      padding: 8px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: #ffffff;
+    }
+
+    .toolbar input {
+      min-width: 240px;
+      flex: 1;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 11px 14px;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 0.88rem;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      background: #f8fafc;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      color: #475569;
+    }
+
+    tr:hover td {
+      background: #f8fafc;
+    }
+
+    .num {
+      text-align: right;
+    }
+
+    .center {
+      text-align: center;
+    }
+
+    .ring-pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: #e0f2fe;
+      color: #075985;
+    }
+
+    .status-row {
+      text-align: center;
+      padding: 32px 16px;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Daftar Member TMI</h1>
+      <div class="total-badge">Total: <span id="totalCount">0</span></div>
+    </div>
+
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="Cari kode atau nama member..." oninput="filterMembers()">
+      <select id="ringFilter" onchange="filterMembers()">
+        <option value="">Semua Ring</option>
+        <option value="Ring 1">Ring 1</option>
+        <option value="Ring 2">Ring 2</option>
+        <option value="Ring 3">Ring 3</option>
+        <option value="Ring 4">Ring 4</option>
+        <option value="Ring 5">Ring 5</option>
+      </select>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Kode Member</th>
+            <th>Nama Member</th>
+            <th class="num">Biaya Layanan (%)</th>
+            <th class="num">Jarak (km)</th>
+            <th class="center">Klasifikasi Ring</th>
+            <th class="center">TOP Credit (hari)</th>
+            <th class="num">Credit Limit</th>
+          </tr>
+        </thead>
+        <tbody id="memberBody">
+          <tr><td colspan="7" class="status-row">Memuat data member...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const GAS_EXEC_URL = 'https://script.google.com/macros/s/AKfycbzNH_qHe0bsBAPZ-UPXb9sWylElMS3tjm_B-rdoWVmOVWb6U-EmiKk0o9IihYfgMn-MVA/exec';
+    let members = [];
+
+    function classifyRing(jarak) {
+      const d = Number(jarak) || 0;
+      if (d >= 25) return 'Ring 5';
+      if (d > 15) return 'Ring 4';
+      if (d > 10) return 'Ring 3';
+      if (d > 5) return 'Ring 2';
+      return 'Ring 1';
+    }
+
+    function formatRupiah(val) {
+      return 'Rp ' + (Number(val) || 0).toLocaleString('id-ID');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
+    }
+
+    function normalizeRow(item) {
+      const jarak = Number(item.jarak ?? item['Jarak (km)'] ?? 0) || 0;
+      return {
+        kodeMember: String(item.kodeMember ?? item['Kode Member'] ?? item['Kode'] ?? '').trim(),
+        namaMember: String(item.namaMember ?? item['Nama Member'] ?? item['Nama'] ?? '').trim(),
+        biayaLayanan: Number(item.biayaLayanan ?? item['Biaya Layanan (%)'] ?? item['Persen Fee'] ?? 0) || 0,
+        jarak,
+        ring: String(item.ring ?? item['Klasifikasi Ring'] ?? '').trim() || classifyRing(jarak),
+        topCredit: Number(item.topCredit ?? item['TOP Credit (hari)'] ?? item['TOP Credit'] ?? 0) || 0,
+        creditLimit: Number(item.creditLimit ?? item['Credit Limit'] ?? 0) || 0
       };
-      reader.onerror = () => finishError('Gagal membaca file dari perangkat.');
-      reader.readAsDataURL(file);
-      return;
     }
 
-    const reader = new FileReader();
-    reader.onload = evt => {
-      try {
-        if (typeof XLSX === 'undefined') {
-          finishError('Library XLSX tidak tersedia.');
-          return;
-        }
-        const data = new Uint8Array(evt.target.result);
-        const workbook = XLSX.read(data, { type: 'array' });
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-        const res = importRowsToState(rows);
-        finishSuccess(res);
-      } catch (err) {
-        finishError(err.message);
+    function setRows(rawData) {
+      const list = Array.isArray(rawData) ? rawData : [];
+      members = list.map(normalizeRow);
+      filterMembers();
+    }
+
+    function showStatus(msg) {
+      document.getElementById('memberBody').innerHTML =
+        `<tr><td colspan="7" class="status-row">${escapeHtml(msg)}</td></tr>`;
+      document.getElementById('totalCount').innerText = '0';
+    }
+
+    function renderTable(list) {
+      const tbody = document.getElementById('memberBody');
+      document.getElementById('totalCount').innerText = list.length;
+
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="status-row">Tidak ada data member.</td></tr>';
+        return;
       }
-    };
-    reader.onerror = () => finishError('Gagal membaca file dari perangkat.');
-    reader.readAsArrayBuffer(file);
-  }
 
-  function escapeHtml(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-  function formatRupiah(num) {
-    return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
-  }
-
-  function getRingBadge(ring) {
-    const classes = {
-      'Ring 1': 'badge-ring-1',
-      'Ring 2': 'badge-ring-2',
-      'Ring 3': 'badge-ring-3',
-      'Ring 4': 'badge-ring-4',
-      'Ring 5': 'badge-ring-5'
-    };
-    const cls = classes[ring] || 'badge-default';
-    return '<span class="badge ' + cls + '">' + escapeHtml(ring) + '</span>';
-  }
-
-  function previewRing() {
-    const jarak = document.getElementById('jarak').value;
-    document.getElementById('ringPreview').innerText = classifyRing(jarak);
-  }
-
-  function loadMembers() {
-    if (hasGasBridge()) {
-      google.script.run
-        .withSuccessHandler(data => {
-          allMembers = (data || []).map((m, i) => normalizeMemberItem(m, i));
-          applyFilters();
-        })
-        .withFailureHandler(err => {
-          allMembers = [];
-          applyFilters();
-          showImportStatus('Gagal memuat data dari Google Apps Script: ' + err.message, true);
-        })
-        .getMembers();
-      return;
+      tbody.innerHTML = list.map(m => `
+        <tr>
+          <td>${escapeHtml(m.kodeMember)}</td>
+          <td>${escapeHtml(m.namaMember)}</td>
+          <td class="num">${m.biayaLayanan}%</td>
+          <td class="num">${m.jarak} km</td>
+          <td class="center"><span class="ring-pill">${escapeHtml(m.ring)}</span></td>
+          <td class="center">${m.topCredit} hari</td>
+          <td class="num">${formatRupiah(m.creditLimit)}</td>
+        </tr>
+      `).join('');
     }
 
-    if (RESOLVED_BASE_URL) {
-      const sep = RESOLVED_BASE_URL.indexOf('?') === -1 ? '?' : '&';
-      fetch(RESOLVED_BASE_URL + sep + 'action=list')
+    function filterMembers() {
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const ring = document.getElementById('ringFilter').value;
+
+      const filtered = members.filter(m => {
+        const matchText =
+          !q ||
+          m.kodeMember.toLowerCase().includes(q) ||
+          m.namaMember.toLowerCase().includes(q);
+        const matchRing = !ring || m.ring === ring;
+        return matchText && matchRing;
+      });
+
+      renderTable(filtered);
+    }
+
+    function loadMembers() {
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(setRows)
+          .withFailureHandler(err => showStatus('Gagal memuat data: ' + err.message))
+          .getMembers();
+        return;
+      }
+
+      const sep = GAS_EXEC_URL.indexOf('?') === -1 ? '?' : '&';
+      fetch(GAS_EXEC_URL + sep + 'action=list')
         .then(res => res.json())
         .then(json => {
           const rows = Array.isArray(json) ? json : (json.data || []);
-          allMembers = rows.map((m, i) => normalizeMemberItem(m, i));
-          applyFilters();
+          setRows(rows);
         })
-        .catch(err => {
-          allMembers = [];
-          applyFilters();
-          showImportStatus('Gagal mengambil data dari Web App: ' + err.message, true);
-        });
-      return;
+        .catch(err => showStatus('Gagal mengambil data dari Web App: ' + err.message));
     }
 
-    allMembers = [];
-    applyFilters();
-    showImportStatus('URL Web App Google Apps Script belum diatur untuk mode GitHub.', true);
-  }
-
-  function updateStats(data) {
-    document.getElementById('statTotal').innerText = data.length;
-  }
-
-  function renderTable(data) {
-    const tbody = document.getElementById('memberTableBody');
-    if (data.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="8" class="empty-state">Tidak ada data member yang sesuai.</td></tr>';
-      return;
-    }
-
-    tbody.innerHTML = data.map(m => {
-      const ring = m.ring || classifyRing(m.jarak);
-      const safeNameArg = String(m.namaMember || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-      return `
-        <tr>
-          <td class="nowrap" data-label="Kode Member"><span class="member-code">${escapeHtml(m.kodeMember)}</span></td>
-          <td class="member-name" data-label="Nama Member">${escapeHtml(m.namaMember)}</td>
-          <td class="text-right nowrap" data-label="Biaya Layanan">${Number(m.biayaLayanan) || 0}%</td>
-          <td class="text-right nowrap" data-label="Jarak">${Number(m.jarak) || 0} km</td>
-          <td class="text-center nowrap" data-label="Klasifikasi Ring">${getRingBadge(ring)}</td>
-          <td class="text-center nowrap" data-label="TOP Credit">${Number(m.topCredit) || 0} hari</td>
-          <td class="text-right nowrap" data-label="Credit Limit">${formatRupiah(m.creditLimit)}</td>
-          <td class="nowrap" data-label="Aksi">
-            <div class="action-cell">
-              <button type="button" class="btn btn-sm btn-edit" onclick="editMember(${m.rowIndex})">Edit</button>
-              <button type="button" class="btn btn-sm btn-delete" onclick="removeMember(${m.rowIndex}, '${safeNameArg}')">Hapus</button>
-            </div>
-          </td>
-        </tr>
-      `;
-    }).join('');
-  }
-
-  function onFilterChange() {
-    currentPage = 1;
-    applyFilters();
-  }
-
-  function setPageSize(size) {
-    pageSize = Number(size) || 10;
-    currentPage = 1;
-    document.querySelectorAll('.page-size-btn').forEach(btn => {
-      btn.classList.toggle('active', Number(btn.dataset.size) === pageSize);
-    });
-    renderCurrentPage();
-  }
-
-  function changePage(delta) {
-    const totalPages = Math.max(1, Math.ceil(filteredMembers.length / pageSize));
-    const nextPage = currentPage + delta;
-    if (nextPage >= 1 && nextPage <= totalPages) {
-      currentPage = nextPage;
-      renderCurrentPage();
-    }
-  }
-
-  function renderCurrentPage() {
-    const total = filteredMembers.length;
-    const totalPages = Math.max(1, Math.ceil(total / pageSize));
-    if (currentPage > totalPages) currentPage = totalPages;
-    if (currentPage < 1) currentPage = 1;
-
-    const startIdx = (currentPage - 1) * pageSize;
-    const endIdx = Math.min(startIdx + pageSize, total);
-    const pageData = filteredMembers.slice(startIdx, endIdx);
-
-    renderTable(pageData);
-
-    const infoEl = document.getElementById('paginationInfo');
-    if (total === 0) {
-      infoEl.innerText = 'Menampilkan 0 dari 0 member';
-    } else {
-      infoEl.innerText = 'Menampilkan ' + (startIdx + 1) + '–' + endIdx + ' dari ' + total + ' member';
-    }
-
-    document.getElementById('pageIndicator').innerText = 'Halaman ' + currentPage + ' / ' + totalPages;
-    document.getElementById('btnPrevPage').disabled = currentPage <= 1;
-    document.getElementById('btnNextPage').disabled = currentPage >= totalPages;
-  }
-
-  function applyFilters() {
-    const q = document.getElementById('searchInput').value.toLowerCase();
-    const ring = document.getElementById('ringFilter').value;
-
-    filteredMembers = allMembers.filter(m => {
-      const mRing = m.ring || classifyRing(m.jarak);
-      const matchText =
-        String(m.kodeMember).toLowerCase().includes(q) ||
-        String(m.namaMember).toLowerCase().includes(q);
-      const matchRing = ring === '' || mRing === ring;
-      return matchText && matchRing;
-    });
-
-    updateStats(filteredMembers);
-    renderCurrentPage();
-  }
-
-  function openModal() {
-    document.getElementById('memberForm').reset();
-    document.getElementById('rowIndex').value = '';
-    document.getElementById('modalTitle').innerText = 'Tambah Member Baru';
-    previewRing();
-    document.getElementById('memberModal').classList.add('open');
-  }
-
-  function closeModal() {
-    document.getElementById('memberModal').classList.remove('open');
-  }
-
-  function editMember(rowIndex) {
-    const m = allMembers.find(item => Number(item.rowIndex) === Number(rowIndex));
-    if (!m) return;
-
-    document.getElementById('rowIndex').value = m.rowIndex;
-    document.getElementById('kodeMember').value = m.kodeMember;
-    document.getElementById('namaMember').value = m.namaMember;
-    document.getElementById('biayaLayanan').value = m.biayaLayanan;
-    document.getElementById('jarak').value = m.jarak;
-    document.getElementById('topCredit').value = m.topCredit;
-    document.getElementById('creditLimit').value = m.creditLimit;
-
-    previewRing();
-    document.getElementById('modalTitle').innerText = 'Edit Profil Member';
-    document.getElementById('memberModal').classList.add('open');
-  }
-
-  function handleFormSubmit(e) {
-    e.preventDefault();
-    const btn = document.getElementById('btnSave');
-    btn.disabled = true;
-    btn.innerText = 'Menyimpan...';
-
-    const rowIndex = document.getElementById('rowIndex').value;
-    const jarakVal = Number(document.getElementById('jarak').value) || 0;
-    const payload = {
-      kodeMember: document.getElementById('kodeMember').value,
-      namaMember: document.getElementById('namaMember').value,
-      biayaLayanan: document.getElementById('biayaLayanan').value,
-      jarak: jarakVal,
-      ring: classifyRing(jarakVal),
-      topCredit: document.getElementById('topCredit').value,
-      creditLimit: document.getElementById('creditLimit').value
-    };
-
-    const onSuccess = () => {
-      btn.disabled = false;
-      btn.innerText = 'Simpan';
-      closeModal();
-      loadMembers();
-    };
-
-    const onFailure = err => {
-      btn.disabled = false;
-      btn.innerText = 'Simpan';
-      alert('Terjadi kesalahan: ' + err.message);
-    };
-
-    if (hasGasBridge()) {
-      if (rowIndex) {
-        google.script.run.withSuccessHandler(onSuccess).withFailureHandler(onFailure).updateMember(rowIndex, payload);
-      } else {
-        google.script.run.withSuccessHandler(onSuccess).withFailureHandler(onFailure).addMember(payload);
-      }
-      return;
-    }
-
-    onFailure(new Error('Koneksi Google Apps Script tidak tersedia pada mode ini.'));
-  }
-
-  function removeMember(rowIndex, nama) {
-    if (!confirm('Yakin ingin menghapus member "' + nama + '"?')) return;
-
-    if (hasGasBridge()) {
-      google.script.run
-        .withSuccessHandler(() => loadMembers())
-        .withFailureHandler(err => alert('Gagal menghapus: ' + err.message))
-        .deleteMember(rowIndex);
-      return;
-    }
-
-    alert('Penghapusan data memerlukan koneksi ke Google Apps Script.');
-  }
-</script>
+    document.addEventListener('DOMContentLoaded', loadMembers);
+  </script>
+</body>
+</html>
