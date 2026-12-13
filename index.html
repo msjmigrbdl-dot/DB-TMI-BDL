@@ -864,3 +864,754 @@
 
       .table-wrapper {
         overflow-x: visible;
+      }
+
+      table,
+      thead,
+      tbody,
+      th,
+      td,
+      tr {
+        display: block;
+      }
+
+      thead {
+        display: none;
+      }
+
+      tbody tr {
+        margin: 12px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: #ffffff;
+        box-shadow: var(--shadow-sm);
+      }
+
+      tbody td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 14px;
+        text-align: right;
+      }
+
+      tbody td::before {
+        content: attr(data-label);
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        text-align: left;
+        flex-shrink: 0;
+      }
+
+      tbody td.empty-state {
+        display: block;
+        text-align: center;
+      }
+
+      tbody td.empty-state::before {
+        content: none;
+      }
+
+      .action-cell {
+        justify-content: flex-end;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .col-span-2 {
+        grid-column: span 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-header">
+      <div class="header-brand">
+        <div class="brand-logo">
+          <img src="./icon-192.png" alt="Logo TMI" onerror="this.style.display='none'">
+        </div>
+        <div class="header-title">
+          <h1>Database Member TMI</h1>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="stat-pill">
+          <span class="stat-pill-label">Total Member</span>
+          <span class="stat-pill-value" id="totalMembersCount">0</span>
+        </div>
+
+        <div class="submenu-wrapper">
+          <button type="button" class="btn btn-submenu submenu-parent-item" id="submenuToggleBtn" aria-expanded="false" aria-controls="submenuDropdown">
+            <span>Menu Project</span>
+            <svg class="submenu-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+
+          <div class="submenu-dropdown" id="submenuDropdown" role="menu">
+            <div class="submenu-header">Navigasi &amp; Data</div>
+            <button type="button" class="submenu-item" id="resetSampleBtn" role="menuitem">
+              <span>Reset Data Sample</span>
+              <span class="submenu-status">Aman</span>
+            </button>
+            <button type="button" class="submenu-item" id="clearAllBtn" role="menuitem">
+              <span>Hapus Semua Data</span>
+              <span class="submenu-status">Lokal</span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="openAddModalBtn">+ Tambah Member</button>
+      </div>
+    </header>
+
+    <section class="excel-dropzone" id="excelDropzone" tabindex="0" role="button" aria-label="Import file Excel atau CSV">
+      <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" hidden>
+      <div class="dropzone-info">
+        <div class="dropzone-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+        </div>
+        <div class="dropzone-text">
+          <h2>Import / Export Data Excel (.xlsx / .csv)</h2>
+          <p>Seret &amp; lepas file ke sini atau klik tombol untuk memilih file, unduh template, atau ekspor data saat ini.</p>
+        </div>
+      </div>
+
+      <div class="dropzone-actions" onclick="event.stopPropagation()">
+        <button type="button" class="btn btn-secondary btn-sm" id="selectExcelBtn">Pilih File</button>
+        <button type="button" class="btn btn-outline-success btn-sm" id="downloadTemplateBtn">Template Excel</button>
+        <button type="button" class="btn btn-outline-success btn-sm" id="exportExcelBtn">Export Excel</button>
+      </div>
+    </section>
+
+    <div class="import-status" id="importStatus" role="status" aria-live="polite"></div>
+
+    <main class="main-card">
+      <div class="toolbar">
+        <div class="filter-group">
+          <div class="search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="search" id="searchInput" class="form-control" placeholder="Cari kode, nama, kontak, kota...">
+          </div>
+
+          <select id="ringFilter" class="form-select filter-select" aria-label="Filter berdasarkan Ring">
+            <option value="">Semua Ring</option>
+            <option value="Ring 1">Ring 1</option>
+            <option value="Ring 2">Ring 2</option>
+            <option value="Ring 3">Ring 3</option>
+            <option value="Ring 4">Ring 4</option>
+            <option value="Ring 5">Ring 5</option>
+          </select>
+        </div>
+
+        <div class="page-size-group" role="group" aria-label="Jumlah baris per halaman">
+          <span class="page-size-label">Tampil:</span>
+          <button type="button" class="page-size-btn active" data-size="10">10</button>
+          <button type="button" class="page-size-btn" data-size="25">25</button>
+          <button type="button" class="page-size-btn" data-size="50">50</button>
+          <button type="button" class="page-size-btn" data-size="all">Semua</button>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Kode</th>
+              <th>Nama Member</th>
+              <th>Ring</th>
+              <th>Kontak</th>
+              <th>Kota / Wilayah</th>
+              <th class="text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="memberTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <div class="pagination-info" id="paginationInfo">Menampilkan 0 dari 0 data</div>
+        <div class="pagination-controls">
+          <button type="button" class="btn btn-secondary btn-sm" id="prevPageBtn">Sebelumnya</button>
+          <span class="page-indicator" id="pageIndicator">Hal 1 / 1</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="nextPageBtn">Berikutnya</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal Tambah / Edit Member -->
+  <div class="modal-backdrop" id="memberModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <form id="memberForm">
+        <div class="modal-header">
+          <h2 id="modalTitle">Tambah Member</h2>
+          <button type="button" class="btn-close" id="closeModalBtn" aria-label="Tutup modal">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <input type="hidden" id="memberId">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="memberCode">Kode Member *</label>
+              <input type="text" id="memberCode" class="form-control" required placeholder="Contoh: TMI-001">
+            </div>
+
+            <div class="form-group col-span-2">
+              <label for="memberName">Nama Member *</label>
+              <input type="text" id="memberName" class="form-control" required placeholder="Nama lengkap member">
+            </div>
+
+            <div class="form-group">
+              <label for="memberRing">Ring *</label>
+              <select id="memberRing" class="form-select" required>
+                <option value="Ring 1">Ring 1</option>
+                <option value="Ring 2">Ring 2</option>
+                <option value="Ring 3">Ring 3</option>
+                <option value="Ring 4">Ring 4</option>
+                <option value="Ring 5">Ring 5</option>
+              </select>
+              <span class="ring-hint">Kategori wilayah atau prioritas member</span>
+            </div>
+
+            <div class="form-group">
+              <label for="memberContact">Kontak / WA</label>
+              <input type="text" id="memberContact" class="form-control" placeholder="08xxxxxxxxxx">
+            </div>
+
+            <div class="form-group">
+              <label for="memberCity">Kota / Wilayah</label>
+              <input type="text" id="memberCity" class="form-control" placeholder="Bandar Lampung">
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelModalBtn">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'tmi_members_db_v1';
+
+      const SAMPLE_MEMBERS = [
+        { id: '1', code: 'TMI-001', name: 'Ahmad Fauzi', ring: 'Ring 1', contact: '081270001001', city: 'Bandar Lampung' },
+        { id: '2', code: 'TMI-002', name: 'Rina Marlina', ring: 'Ring 1', contact: '081270001002', city: 'Bandar Lampung' },
+        { id: '3', code: 'TMI-003', name: 'Budi Santoso', ring: 'Ring 2', contact: '081270001003', city: 'Metro' },
+        { id: '4', code: 'TMI-004', name: 'Dewi Lestari', ring: 'Ring 2', contact: '081270001004', city: 'Pringsewu' },
+        { id: '5', code: 'TMI-005', name: 'Hendra Wijaya', ring: 'Ring 3', contact: '081270001005', city: 'Pesawaran' },
+        { id: '6', code: 'TMI-006', name: 'Siti Rahmawati', ring: 'Ring 3', contact: '081270001006', city: 'Lampung Selatan' },
+        { id: '7', code: 'TMI-007', name: 'Rizky Pratama', ring: 'Ring 4', contact: '081270001007', city: 'Lampung Tengah' },
+        { id: '8', code: 'TMI-008', name: 'Nadia Putri', ring: 'Ring 4', contact: '081270001008', city: 'Tanggamus' },
+        { id: '9', code: 'TMI-009', name: 'Dedi Kurniawan', ring: 'Ring 5', contact: '081270001009', city: 'Lampung Timur' },
+        { id: '10', code: 'TMI-010', name: 'Maya Anggraini', ring: 'Ring 5', contact: '081270001010', city: 'Way Kanan' },
+        { id: '11', code: 'TMI-011', name: 'Fajar Saputra', ring: 'Ring 1', contact: '081270001011', city: 'Bandar Lampung' },
+        { id: '12', code: 'TMI-012', name: 'Yuni Kartika', ring: 'Ring 2', contact: '081270001012', city: 'Metro' }
+      ];
+
+      let members = loadMembers();
+      let searchQuery = '';
+      let selectedRing = '';
+      let pageSize = 10;
+      let currentPage = 1;
+
+      const totalMembersCountEl = document.getElementById('totalMembersCount');
+      const memberTableBody = document.getElementById('memberTableBody');
+      const searchInput = document.getElementById('searchInput');
+      const ringFilter = document.getElementById('ringFilter');
+      const paginationInfo = document.getElementById('paginationInfo');
+      const pageIndicator = document.getElementById('pageIndicator');
+      const prevPageBtn = document.getElementById('prevPageBtn');
+      const nextPageBtn = document.getElementById('nextPageBtn');
+      const pageSizeButtons = Array.from(document.querySelectorAll('.page-size-btn'));
+
+      const memberModal = document.getElementById('memberModal');
+      const memberForm = document.getElementById('memberForm');
+      const modalTitle = document.getElementById('modalTitle');
+      const memberIdInput = document.getElementById('memberId');
+      const memberCodeInput = document.getElementById('memberCode');
+      const memberNameInput = document.getElementById('memberName');
+      const memberRingInput = document.getElementById('memberRing');
+      const memberContactInput = document.getElementById('memberContact');
+      const memberCityInput = document.getElementById('memberCity');
+
+      const submenuToggleBtn = document.getElementById('submenuToggleBtn');
+      const submenuDropdown = document.getElementById('submenuDropdown');
+      const resetSampleBtn = document.getElementById('resetSampleBtn');
+      const clearAllBtn = document.getElementById('clearAllBtn');
+
+      const excelDropzone = document.getElementById('excelDropzone');
+      const excelFileInput = document.getElementById('excelFileInput');
+      const selectExcelBtn = document.getElementById('selectExcelBtn');
+      const downloadTemplateBtn = document.getElementById('downloadTemplateBtn');
+      const exportExcelBtn = document.getElementById('exportExcelBtn');
+      const importStatusEl = document.getElementById('importStatus');
+
+      function loadMembers() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw === null) {
+            return SAMPLE_MEMBERS.map(item => ({ ...item }));
+          }
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+          console.error('Gagal membaca data dari localStorage:', err);
+          return SAMPLE_MEMBERS.map(item => ({ ...item }));
+        }
+      }
+
+      function saveMembers() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+        } catch (err) {
+          console.error('Gagal menyimpan data ke localStorage:', err);
+        }
+      }
+
+      function showStatus(message, type = 'success') {
+        importStatusEl.textContent = message;
+        importStatusEl.className = `import-status ${type}`;
+      }
+
+      function clearStatus() {
+        importStatusEl.textContent = '';
+        importStatusEl.className = 'import-status';
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getRingBadgeClass(ring) {
+        const normalized = String(ring || '').toLowerCase();
+        if (normalized.includes('1')) return 'badge-ring-1';
+        if (normalized.includes('2')) return 'badge-ring-2';
+        if (normalized.includes('3')) return 'badge-ring-3';
+        if (normalized.includes('4')) return 'badge-ring-4';
+        if (normalized.includes('5')) return 'badge-ring-5';
+        return 'badge-default';
+      }
+
+      function getFilteredMembers() {
+        const q = searchQuery.trim().toLowerCase();
+        return members.filter(item => {
+          const matchesRing = !selectedRing || item.ring === selectedRing;
+          if (!matchesRing) return false;
+          if (!q) return true;
+          return (
+            String(item.code || '').toLowerCase().includes(q) ||
+            String(item.name || '').toLowerCase().includes(q) ||
+            String(item.ring || '').toLowerCase().includes(q) ||
+            String(item.contact || '').toLowerCase().includes(q) ||
+            String(item.city || '').toLowerCase().includes(q)
+          );
+        });
+      }
+
+      function renderList() {
+        totalMembersCountEl.textContent = String(members.length);
+
+        const filtered = getFilteredMembers();
+        const totalFiltered = filtered.length;
+        const effectiveSize = pageSize === 'all' ? Math.max(totalFiltered, 1) : Number(pageSize);
+        const totalPages = totalFiltered === 0 ? 1 : Math.ceil(totalFiltered / effectiveSize);
+
+        if (currentPage > totalPages) {
+          currentPage = totalPages;
+        }
+        if (currentPage < 1) {
+          currentPage = 1;
+        }
+
+        const startIndex = (currentPage - 1) * effectiveSize;
+        const endIndex = pageSize === 'all' ? totalFiltered : Math.min(startIndex + effectiveSize, totalFiltered);
+        const pageItems = filtered.slice(startIndex, endIndex);
+
+        if (pageItems.length === 0) {
+          memberTableBody.innerHTML = `
+            <tr>
+              <td colspan="7" class="empty-state">
+                Tidak ada data member yang sesuai. Klik <strong>+ Tambah Member</strong>, import file Excel, atau reset filter.
+              </td>
+            </tr>
+          `;
+        } else {
+          memberTableBody.innerHTML = pageItems.map((item, idx) => {
+            const rowNumber = startIndex + idx + 1;
+            const badgeClass = getRingBadgeClass(item.ring);
+            return `
+              <tr>
+                <td data-label="No" class="nowrap">${rowNumber}</td>
+                <td data-label="Kode" class="nowrap"><span class="member-code">${escapeHtml(item.code)}</span></td>
+                <td data-label="Nama Member"><span class="member-name">${escapeHtml(item.name)}</span></td>
+                <td data-label="Ring" class="nowrap"><span class="badge ${badgeClass}">${escapeHtml(item.ring || 'Ring 1')}</span></td>
+                <td data-label="Kontak" class="nowrap">${escapeHtml(item.contact || '-')}</td>
+                <td data-label="Kota / Wilayah">${escapeHtml(item.city || '-')}</td>
+                <td data-label="Aksi" class="text-center">
+                  <div class="action-cell">
+                    <button type="button" class="btn btn-edit btn-sm" data-action="edit" data-id="${escapeHtml(item.id)}">Edit</button>
+                    <button type="button" class="btn btn-delete btn-sm" data-action="delete" data-id="${escapeHtml(item.id)}">Hapus</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        const shownStart = totalFiltered === 0 ? 0 : startIndex + 1;
+        paginationInfo.textContent = `Menampilkan ${shownStart}–${endIndex} dari ${totalFiltered} data (Total DB: ${members.length})`;
+        pageIndicator.textContent = `Hal ${currentPage} / ${totalPages}`;
+        prevPageBtn.disabled = currentPage <= 1 || totalFiltered === 0;
+        nextPageBtn.disabled = currentPage >= totalPages || totalFiltered === 0;
+      }
+
+      function openModal(member = null) {
+        if (member) {
+          modalTitle.textContent = 'Edit Member';
+          memberIdInput.value = member.id;
+          memberCodeInput.value = member.code || '';
+          memberNameInput.value = member.name || '';
+          memberRingInput.value = member.ring || 'Ring 1';
+          memberContactInput.value = member.contact || '';
+          memberCityInput.value = member.city || '';
+        } else {
+          modalTitle.textContent = 'Tambah Member';
+          memberIdInput.value = '';
+          memberForm.reset();
+          memberRingInput.value = 'Ring 1';
+        }
+        memberModal.classList.add('open');
+        memberCodeInput.focus();
+      }
+
+      function closeModal() {
+        memberModal.classList.remove('open');
+      }
+
+      function normalizeRowKeys(row) {
+        const normalized = {};
+        Object.keys(row || {}).forEach(key => {
+          const cleanKey = String(key).trim().toLowerCase().replace(/\s+/g, '_');
+          normalized[cleanKey] = row[key];
+        });
+        return normalized;
+      }
+
+      function parseImportedRows(rows) {
+        const imported = [];
+        rows.forEach((rawRow, index) => {
+          const r = normalizeRowKeys(rawRow);
+          const code = String(r.kode ?? r.code ?? r.kode_member ?? r.id ?? '').trim();
+          const name = String(r.nama ?? r.name ?? r.nama_member ?? '').trim();
+          if (!code && !name) return;
+
+          const rawRing = String(r.ring ?? r.kategori ?? 'Ring 1').trim();
+          const ring = /^ring\s*[1-5]$/i.test(rawRing)
+            ? rawRing.replace(/^ring\s*/i, 'Ring ')
+            : (rawRing || 'Ring 1');
+
+          imported.push({
+            id: `${Date.now()}_${index}_${Math.random().toString(36).slice(2, 7)}`,
+            code: code || `TMI-${String(members.length + imported.length + 1).padStart(3, '0')}`,
+            name: name || 'Member Tanpa Nama',
+            ring,
+            contact: String(r.kontak ?? r.contact ?? r.wa ?? r.telepon ?? r.hp ?? '').trim(),
+            city: String(r.kota ?? r.wilayah ?? r.city ?? r.alamat ?? '').trim()
+          });
+        });
+        return imported;
+      }
+
+      function handleExcelFile(file) {
+        if (!file) return;
+        if (typeof XLSX === 'undefined') {
+          showStatus('Library SheetJS (XLSX) belum termuat. Periksa koneksi internet.', 'error');
+          return;
+        }
+
+        excelDropzone.classList.add('importing');
+        const reader = new FileReader();
+
+        reader.onload = function (e) {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[firstSheetName];
+            const rows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+            const parsedMembers = parseImportedRows(rows);
+
+            if (parsedMembers.length === 0) {
+              showStatus('Tidak ditemukan baris data valid pada file yang diunggah.', 'error');
+            } else {
+              members = [...parsedMembers, ...members];
+              saveMembers();
+              currentPage = 1;
+              renderList();
+              showStatus(`Berhasil mengimpor ${parsedMembers.length} data member dari "${file.name}".`, 'success');
+            }
+          } catch (err) {
+            console.error(err);
+            showStatus(`Gagal membaca file "${file.name}". Pastikan format .xlsx, .xls, atau .csv valid.`, 'error');
+          } finally {
+            excelDropzone.classList.remove('importing');
+            excelFileInput.value = '';
+          }
+        };
+
+        reader.onerror = function () {
+          excelDropzone.classList.remove('importing');
+          excelFileInput.value = '';
+          showStatus('Terjadi kesalahan saat membaca file.', 'error');
+        };
+
+        reader.readAsArrayBuffer(file);
+      }
+
+      function downloadTemplate() {
+        if (typeof XLSX === 'undefined') {
+          showStatus('Library SheetJS (XLSX) belum termuat.', 'error');
+          return;
+        }
+        const templateRows = [
+          { Kode: 'TMI-101', Nama: 'Contoh Member 1', Ring: 'Ring 1', Kontak: '081200000001', Kota: 'Bandar Lampung' },
+          { Kode: 'TMI-102', Nama: 'Contoh Member 2', Ring: 'Ring 2', Kontak: '081200000002', Kota: 'Metro' }
+        ];
+        const ws = XLSX.utils.json_to_sheet(templateRows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Template_Member');
+        XLSX.writeFile(wb, 'Template_Database_Member_TMI.xlsx');
+      }
+
+      function exportMembersToExcel() {
+        if (typeof XLSX === 'undefined') {
+          showStatus('Library SheetJS (XLSX) belum termuat.', 'error');
+          return;
+        }
+        const exportRows = members.map((item, index) => ({
+          No: index + 1,
+          Kode: item.code,
+          Nama: item.name,
+          Ring: item.ring,
+          Kontak: item.contact,
+          Kota: item.city
+        }));
+        const ws = XLSX.utils.json_to_sheet(exportRows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Data_Member_TMI');
+        XLSX.writeFile(wb, 'Database_Member_TMI.xlsx');
+        showStatus(`Berhasil mengekspor ${exportRows.length} data member ke Excel.`, 'success');
+      }
+
+      // Event Listeners
+      document.getElementById('openAddModalBtn').addEventListener('click', () => openModal());
+      document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+      document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+
+      memberModal.addEventListener('click', (e) => {
+        if (e.target === memberModal) closeModal();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeModal();
+          submenuDropdown.classList.remove('open');
+          submenuToggleBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      memberForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const idVal = memberIdInput.value.trim();
+        const codeVal = memberCodeInput.value.trim();
+        const nameVal = memberNameInput.value.trim();
+        const ringVal = memberRingInput.value;
+        const contactVal = memberContactInput.value.trim();
+        const cityVal = memberCityInput.value.trim();
+
+        if (!codeVal || !nameVal) return;
+
+        if (idVal) {
+          members = members.map(item =>
+            item.id === idVal
+              ? { ...item, code: codeVal, name: nameVal, ring: ringVal, contact: contactVal, city: cityVal }
+              : item
+          );
+          showStatus(`Data member "${nameVal}" berhasil diperbarui.`, 'success');
+        } else {
+          const newMember = {
+            id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            code: codeVal,
+            name: nameVal,
+            ring: ringVal,
+            contact: contactVal,
+            city: cityVal
+          };
+          members.unshift(newMember);
+          currentPage = 1;
+          showStatus(`Member "${nameVal}" berhasil ditambahkan.`, 'success');
+        }
+
+        saveMembers();
+        renderList();
+        closeModal();
+      });
+
+      memberTableBody.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        const target = members.find(item => item.id === id);
+        if (!target) return;
+
+        if (action === 'edit') {
+          openModal(target);
+        } else if (action === 'delete') {
+          const confirmed = window.confirm(`Hapus member "${target.name}" (${target.code})?`);
+          if (!confirmed) return;
+          members = members.filter(item => item.id !== id);
+          saveMembers();
+          renderList();
+          showStatus(`Member "${target.name}" telah dihapus.`, 'success');
+        }
+      });
+
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        currentPage = 1;
+        renderList();
+      });
+
+      ringFilter.addEventListener('change', (e) => {
+        selectedRing = e.target.value;
+        currentPage = 1;
+        renderList();
+      });
+
+      pageSizeButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          pageSizeButtons.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const rawSize = btn.dataset.size;
+          pageSize = rawSize === 'all' ? 'all' : Number(rawSize);
+          currentPage = 1;
+          renderList();
+        });
+      });
+
+      prevPageBtn.addEventListener('click', () => {
+        if (currentPage > 1) {
+          currentPage -= 1;
+          renderList();
+        }
+      });
+
+      nextPageBtn.addEventListener('click', () => {
+        currentPage += 1;
+        renderList();
+      });
+
+      // Submenu toggle
+      submenuToggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = submenuDropdown.classList.toggle('open');
+        submenuToggleBtn.setAttribute('aria-expanded', String(isOpen));
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!submenuDropdown.contains(e.target) && !submenuToggleBtn.contains(e.target)) {
+          submenuDropdown.classList.remove('open');
+          submenuToggleBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      resetSampleBtn.addEventListener('click', () => {
+        members = SAMPLE_MEMBERS.map(item => ({ ...item }));
+        saveMembers();
+        currentPage = 1;
+        renderList();
+        submenuDropdown.classList.remove('open');
+        submenuToggleBtn.setAttribute('aria-expanded', 'false');
+        showStatus('Data sample member berhasil dipulihkan.', 'success');
+      });
+
+      clearAllBtn.addEventListener('click', () => {
+        const confirmed = window.confirm('Hapus semua data member dari penyimpanan lokal browser?');
+        if (!confirmed) return;
+        members = [];
+        saveMembers();
+        currentPage = 1;
+        renderList();
+        submenuDropdown.classList.remove('open');
+        submenuToggleBtn.setAttribute('aria-expanded', 'false');
+        showStatus('Semua data member lokal telah dihapus.', 'success');
+      });
+
+      // Excel Drag & Drop + File Picker
+      excelDropzone.addEventListener('click', () => excelFileInput.click());
+      selectExcelBtn.addEventListener('click', () => excelFileInput.click());
+      downloadTemplateBtn.addEventListener('click', downloadTemplate);
+      exportExcelBtn.addEventListener('click', exportMembersToExcel);
+
+      excelFileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleExcelFile(e.target.files[0]);
+        }
+      });
+
+      ['dragenter', 'dragover'].forEach(eventName => {
+        excelDropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          excelDropzone.classList.add('dragover');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(eventName => {
+        excelDropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          excelDropzone.classList.remove('dragover');
+        });
+      });
+
+      excelDropzone.addEventListener('drop', (e) => {
+        const droppedFile = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (droppedFile) {
+          handleExcelFile(droppedFile);
+        }
+      });
+
+      // Initial Render
+      clearStatus();
+      renderList();
+    })();
+  </script>
+</body>
+</html>
